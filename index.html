@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Algorithm Visualizer</title>
+    <style>
+        :root {
+            /* Base colors (Dark default) */
+            --bg: #0b1020;
+            --page-grad2: #070a14;
+
+            --text: #e8ecff;
+            --muted: #aab3dd;
+
+            /* Surfaces / cards */
+            --card-bg: rgba(17, 26, 51, 0.85);
+            /* .app */
+            --surface: rgba(15, 22, 50, 0.70);
+            /* .viz, .panel */
+            --surface-2: rgba(0, 0, 0, 0.15);
+            /* .stage */
+            --surface-3: rgba(0, 0, 0, 0.18);
+            /* .status */
+            --surface-4: rgba(0, 0, 0, 0.12);
+            /* .explain */
+
+            /* Borders */
+            --border: rgba(255, 255, 255, 0.08);
+            --border-2: rgba(255, 255, 255, 0.10);
+
+            /* Controls background */
+            --control-bg: #0f1632;
+            --control-bg-hover: #141d3e;
+
+            /* Buttons */
+            --btn-bg: #1e2a55;
+            --btn-bg-hover: #253263;
+
+            /* Bars */
+            --bar: #6c7cff;
+            --a: #22c55e;
+            --b: #f59e0b;
+            --done: #a78bfa;
+            --dim: #2a335b;
+
+            /* Binary search range visuals */
+            --range-bg: rgba(108, 124, 255, 0.22);
+            --range-border: rgba(108, 124, 255, 0.35);
+
+            /* Markers */
+            --marker: rgba(255, 255, 255, 0.18);
+            --marker-low: rgba(34, 197, 94, 0.85);
+            --marker-mid: rgba(245, 158, 11, 0.9);
+            --marker-high: rgba(239, 68, 68, 0.85);
+        }
+
+        /* Light theme overrides */
+        :root[data-theme="light"] {
+            --bg: #f5f7ff;
+            --page-grad2: #e9efff;
+
+            --text: #0f172a;
+            --muted: #475569;
+
+            --card-bg: rgba(255, 255, 255, 0.92);
+            --surface: rgba(255, 255, 255, 0.85);
+            --surface-2: rgba(15, 23, 42, 0.06);
+            --surface-3: rgba(15, 23, 42, 0.04);
+            --surface-4: rgba(15, 23, 42, 0.04);
+
+            --border: rgba(15, 23, 42, 0.10);
+            --border-2: rgba(15, 23, 42, 0.16);
+
+            --control-bg: #ffffff;
+            --control-bg-hover: #f1f5ff;
+
+            --btn-bg: #ffffff;
+            --btn-bg-hover: #f1f5ff;
+
+            --bar: #2563eb;
+            --a: #16a34a;
+            --b: #f59e0b;
+            --done: #7c3aed;
+            --dim: #cbd5e1;
+
+            --range-bg: rgba(37, 99, 235, 0.14);
+            --range-border: rgba(37, 99, 235, 0.22);
+
+            --marker: rgba(15, 23, 42, 0.25);
+            /* keep low/mid/high strong for clarity */
+        }
+
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+            background: linear-gradient(180deg, var(--bg), var(--page-grad2));
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 22px;
+        }
+
+        .app {
+            width: min(80%, 100%);
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+            overflow: hidden;
+        }
+
+        header {
+            padding: 16px 16px 12px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 28px;
+        }
+
+        header .sub {
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 16px;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: flex-end;
+        }
+
+        button {
+            background: var(--btn-bg);
+            color: var(--text);
+            border: 1px solid var(--border-2);
+            border-radius: 12px;
+            padding: 10px 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.05s ease, background 0.2s ease;
+            user-select: none;
+        }
+
+        button:hover {
+            background: var(--btn-bg-hover);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        button.alg {
+            font-weight: 650;
+            padding: 9px 12px;
+            background: var(--control-bg);
+        }
+
+        button.alg:hover {
+            background: var(--control-bg-hover);
+        }
+
+        button.alg.active {
+            outline: 2px solid rgba(108, 124, 255, 0.55);
+            background: var(--control-bg-hover);
+        }
+
+        input,
+        select {
+            background: var(--control-bg);
+            color: var(--text);
+            border: 1px solid var(--border-2);
+            border-radius: 12px;
+            padding: 10px 12px;
+            outline: none;
+        }
+
+        .main {
+            padding: 16px;
+            display: grid;
+            grid-template-columns: 1.6fr 0.6fr;
+            gap: 14px;
+        }
+
+        @media (max-width: 940px) {
+            .main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .viz {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px;
+            min-height: 440px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .stage {
+            position: relative;
+            flex: 1;
+            background: var(--surface-2);
+            border-radius: 12px;
+            overflow: hidden;
+            padding: 14px 10px 28px;
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+        }
+
+        .bar {
+            width: 18px;
+            background: var(--bar);
+            border-radius: 8px 8px 4px 4px;
+            position: relative;
+            transition: height 220ms linear, background 180ms linear, opacity 180ms linear;
+            will-change: transform, height;
+            transform: translateX(0);
+        }
+
+        .bar span {
+            position: absolute;
+            bottom: -18px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 10px;
+            color: var(--muted);
+            user-select: none;
+        }
+
+        .rangeBox {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 10px;
+            height: 8px;
+            pointer-events: none;
+        }
+
+        .range {
+            position: absolute;
+            height: 8px;
+            border-radius: 999px;
+            background: var(--range-bg);
+            border: 1px solid var(--range-border);
+            transition: left 260ms ease, width 260ms ease;
+        }
+
+        .marker {
+            position: absolute;
+            top: 0px;
+            width: 2px;
+            height: 34px;
+            background: var(--marker);
+            transform: translateX(0);
+            transition: left 260ms ease;
+            pointer-events: none;
+        }
+
+        .marker.low {
+            background: var(--marker-low);
+        }
+
+        .marker.mid {
+            background: var(--marker-mid);
+        }
+
+        .marker.high {
+            background: var(--marker-high);
+        }
+
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .status {
+            background: var(--surface-3);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            font-size: 13px;
+            color: var(--muted);
+            min-height: 110px;
+            white-space: pre-line;
+            line-height: 1.35;
+        }
+
+        .row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .row label {
+            font-size: 12px;
+            color: var(--muted);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex: 1;
+            min-width: 160px;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .explain {
+            background: var(--surface-4);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.45;
+            white-space: pre-line;
+        }
+
+        .explain b {
+            color: var(--text);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app">
+        <header>
+            <div>
+                <h1>Algorithm Visualizer</h1>
+                <div class="sub">See What Really Happens Inside</div>
+            </div>
+
+            <div class="toolbar">
+                <button id="themeBtn" title="Toggle theme">🌙</button>
+                <button id="startBtn">Start</button>
+                <button id="stopBtn" disabled>Stop</button>
+                <button id="newBtn">New Array</button>
+            </div>
+        </header>
+
+        <div class="main">
+            <div class="viz">
+                <div class="row" id="algoButtons"></div>
+
+                <div class="stage" id="stage">
+                    <div class="rangeBox">
+                        <div class="range" id="range"></div>
+                        <div class="marker low" id="mLow"></div>
+                        <div class="marker mid" id="mMid"></div>
+                        <div class="marker high" id="mHigh"></div>
+                    </div>
+                </div>
+
+                <div class="explain" id="explainBox"></div>
+                <div class="hint">Sorting: bars swap positions. Search: window + pointers move.</div>
+            </div>
+
+            <div class="panel">
+                <div class="row">
+                    <label>
+                        Target (for searches)
+                        <input id="targetInput" type="number" value="34" min="1" max="100" />
+                    </label>
+                    <label>
+                        Speed (ms/action)
+                        <select id="speedSelect">
+                            <option value="1200">Very Slow</option>
+                            <option value="900">Slow</option>
+                            <option value="650" selected>Normal</option>
+                            <option value="420">Fast</option>
+                            <option value="260">Very Fast</option>
+                            <option value="50">Ultra (50ms)</option>
+                        </select>
+                    </label>
+                </div>
+
+                <div class="status" id="statusBox">Ready.</div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+</body>
+
+</html>
